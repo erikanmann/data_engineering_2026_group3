@@ -1,0 +1,12 @@
+selectors:
+  - name: silver_models
+    description: "Silver layer: cleaned, hourly staging models."
+    definition:
+      method: path
+      value: models/staging
+
+  - name: gold_models
+    description: "Gold layer: star schema (dimensions and facts)."
+    definition:
+      method: path
+      value: models/marts

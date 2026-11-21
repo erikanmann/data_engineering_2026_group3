@@ -1,0 +1,142 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "DimDate: calendar dimension (static)."
+    columns:
+      - name: date_key
+        description: "YYYYMMDD"
+        tests: [unique, not_null]
+      - name: date_full
+        tests: [unique, not_null]
+      - name: season
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Winter', 'Spring', 'Summer', 'Autumn']
+
+  - name: dim_time
+    description: "DimTime: hour of the day (static)."
+    columns:
+      - name: time_key
+        tests:
+          - unique
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 23
+      - name: time_of_day
+        tests:
+          - accepted_values:
+              values: ['Night', 'Morning', 'Afternoon', 'Evening']
+
+  - name: dim_station
+    description: "DimStation: weather stations (SCD type 1)."
+    columns:
+      - name: station_key
+        tests: [unique, not_null]
+      - name: station_id
+        tests: [unique, not_null]
+      - name: name
+        tests: [not_null]
+      - name: latitude
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 57
+              max_value: 60.5
+              config: {where: "latitude is not null"}
+      - name: longitude
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 21
+              max_value: 29
+              config: {where: "longitude is not null"}
+
+  - name: fact_energy_hourly
+    description: "FactEnergyHourly: one row per local hour with price, production and consumption."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [date_key, time_key]
+    columns:
+      - name: fact_key
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: time_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_time')
+              field: time_key
+      - name: price
+        description: "EUR/MWh (Nord Pool, Estonia), average of the 15-minute prices."
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: -500
+              max_value: 4000
+              config: {where: "price is not null"}
+      - name: consumption
+        description: "MW, hourly average."
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              config: {where: "consumption is not null"}
+      - name: production
+        description: "MW, hourly average."
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              config: {where: "production is not null"}
+      - name: renewable_share
+        description: "(wind + solar) / production, as a fraction."
+
+  - name: fact_weather_hourly
+    description: "FactWeatherHourly: one row per weather station per local hour."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [date_key, time_key, station_key]
+    columns:
+      - name: fact_key
+        tests: [unique, not_null]
+      - name: station_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_station')
+              field: station_key
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: time_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_time')
+              field: time_key
+      - name: air_temperature
+        description: "Degrees Celsius."
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: -50
+              max_value: 45
+              config: {where: "air_temperature is not null"}
+      - name: wind_speed
+        description: "m/s"
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 60
+              config: {where: "wind_speed is not null"}
+      - name: precipitations
+        description: "mm in the last hour."
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              config: {where: "precipitations is not null"}

@@ -1,0 +1,57 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: >
+      Bronze layer: raw tables from sql_raw/create_tables.sql in the public schema.
+      Weather tables are loaded by the DAG load_raw_data (dags/pipeline.py),
+      Elering tables by the DAG elering_dbt_pipeline (dags/elering_dbt_pipeline.py).
+    schema: public
+    tables:
+      - name: electricity_price_data
+        description: "Elering /api/nps/price, Estonian Nord Pool price, 15-minute resolution."
+        columns:
+          - name: timestamp
+            tests: [unique, not_null]
+          - name: nps_estonia
+            description: "Price in EUR/MWh."
+
+      - name: electricity_system_data
+        description: "Elering /api/system/with-plan, actual and planned production/consumption, 15-minute resolution."
+        columns:
+          - name: timestamp
+            tests: [unique, not_null]
+
+      - name: observations
+        description: "One row per weather snapshot (Estonian Environment Agency)."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+          - name: timestamp
+            tests: [unique, not_null]
+
+      - name: stations
+        description: "Weather stations, unique by name."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+          - name: name
+            tests: [unique, not_null]
+
+      - name: station_observations
+        description: "Measurements per station per snapshot."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+          - name: observation_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('bronze', 'observations')
+                  field: id
+          - name: station_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('bronze', 'stations')
+                  field: id

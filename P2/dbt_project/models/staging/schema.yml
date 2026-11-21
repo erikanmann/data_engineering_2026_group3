@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: stg_elering_price
+    description: "Hourly Estonian electricity price (average of 15-minute prices), local time."
+    columns:
+      - name: hour_start
+        description: "Start of the local (Europe/Tallinn) hour."
+        tests: [unique, not_null]
+      - name: price_eur_mwh
+        tests: [not_null]
+      - name: interval_count
+        description: "Number of 15-minute values in the hour (normally 4)."
+
+  - name: stg_elering_system
+    description: "Hourly production, consumption, wind and solar production in MW, local time."
+    columns:
+      - name: hour_start
+        tests: [unique, not_null]
+      - name: production_mw
+        tests: [not_null]
+      - name: consumption_mw
+        tests: [not_null]
+      - name: solar_is_estimated
+        description: "True if actual solar production was not yet published and the forecast was used."
+
+  - name: stg_weather_observations
+    description: "Weather measurements per station per local hour."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [station_id, hour_start]
+    columns:
+      - name: hour_start
+        tests: [not_null]
+      - name: station_id
+        tests: [not_null]
