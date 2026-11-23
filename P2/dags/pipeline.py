@@ -340,7 +340,7 @@ def check_elering_system(**context):
 
 
 def check_weather(**context):
-    # weather is loaded by load_raw_data (pipeline.py); check its latest snapshot
+    # Check the latest weather observation snapshot in the bronze layer
     _run_checks(
         "weather",
         """
