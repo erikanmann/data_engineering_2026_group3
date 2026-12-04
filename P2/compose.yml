@@ -35,6 +35,8 @@ services:
       context: .
       dockerfile: dbt.Dockerfile
     container_name: dbt
+    ports:
+      - "${DBT_PORT:-8081}:8081"
     volumes:
       - ./dbt_project:/dbt
     environment:
