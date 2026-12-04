@@ -41,5 +41,26 @@ docker compose ps
 | dbt           | `docker compose exec dbt dbt <cmd>` | —                           |
 | Airflow UI    | http://localhost:8080                | airflow / airflow           |
 | pgAdmin       | http://localhost:5051                | admin@example.com / admin   |
-| retail-db     | host `localhost`, port `5434`       | retail_user / retail_pass   |
+| project-db     | host `localhost`, port `5434`       | project_user / project_pass   |
 | airflow-db    | host `localhost`, port `5435`       | airflow / airflow  
+
+## Connect pgAdmin to project-db
+In pgAdmin → Object → Register → Server:
+
+- **General tab → Name**: `project-db`
+- **Connection tab**:
+  - **Host name / address**: `project-db`
+  - **Port**: `5432`
+  - **Maintenance database**: `project_db`
+  - **Username**: `project_user` 
+  - **Password**: `project_pass`
+
+If you changed the default credentials in `.env` file, use those instead.
+
+## Airflow dependencies graph
+
+![alt text](image-1.png)
+
+## Dbt dependencies lineage graph
+
+![alt text](image-2.png)
